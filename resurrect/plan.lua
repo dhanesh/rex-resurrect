@@ -3,7 +3,8 @@
 -- only offer what it did not bring back:
 --   * missing  - saved sessions with no live counterpart
 --   * relaunch - panes Rex restored as a bare shell that were running an
---                allowlisted program
+--                allowlisted program, unless that program had reported
+--                itself to Rex (program resume): Rex's rules decide those
 -- Nothing in a plan closes, replaces or duplicates what already exists.
 local util = require("resurrect.util")
 local programs = require("resurrect.programs")
@@ -53,7 +54,7 @@ end
 -- live: array of { session_id, label, block_ids = { [id] = true }, view = session.view }
 -- probe(session_id, block_id) -> programs.identify() result or nil
 function M.build(snap, live, probe, cfg)
-  local plan = { saved_at = snap.saved_at, checked_at = snap.checked_at, missing = {}, relaunch = {}, natively_restored = 0, total = 0 }
+  local plan = { saved_at = snap.saved_at, checked_at = snap.checked_at, missing = {}, relaunch = {}, left_to_rex = 0, natively_restored = 0, total = 0 }
   local by_id, by_label = {}, {}
   for _, s in ipairs(live or {}) do
     by_id[s.session_id] = s
@@ -73,6 +74,10 @@ function M.build(snap, live, probe, cfg)
       for wi, win in ipairs(saved.windows or {}) do
         snapshot.each_leaf(win.layout, function(leaf)
           local argv = programs.restore_argv(leaf.program, leaf.cwd, cfg)
+          if argv and leaf.program.rex and cfg.defer_to_rex ~= false then
+            plan.left_to_rex = plan.left_to_rex + 1
+            argv = nil
+          end
           local target = argv and match(leaf.block_id)
           if target then
             local ident = probe(now.session_id, target)
@@ -82,6 +87,7 @@ function M.build(snap, live, probe, cfg)
                 block_id = target,
                 argv = argv,
                 cwd = leaf.cwd,
+                in_place = true,  -- an existing pane: type only at a shell prompt
                 where = string.format("%s / %s", now.label or saved.label or "?", win.label or ("window " .. wi)),
               }
             end
@@ -115,6 +121,10 @@ function M.describe(plan, now)
   if plan.total > 0 then
     add(string.format("Rex brought back %d of %d saved session%s on its own.",
       plan.natively_restored, plan.total, plan.total == 1 and "" or "s"))
+  end
+  if (plan.left_to_rex or 0) > 0 then
+    add(string.format("Rex's own program resume decides about %d program%s.",
+      plan.left_to_rex, plan.left_to_rex == 1 and "" or "s"))
   end
   if #plan.missing > 0 then
     add("")

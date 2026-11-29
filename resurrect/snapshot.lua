@@ -75,6 +75,30 @@ function M.probe_process(sid, bid)
   return util.block_call(sid, bid, "process")
 end
 
+-- Rex's own program resume records for a pane (Rex 0.1.0-preview.24 and
+-- later). nil, err on older Rex, which has no such method.
+function M.resume_records(sid, bid)
+  return util.block_call(sid, bid, "program_resume_records")
+end
+
+-- True when the program in the pane has reported itself to Rex, trusted or
+-- not: Rex's resume rules then decide whether it comes back, and a pane the
+-- user's rules leave as a shell must stay one. Asked only for panes running
+-- an allowlisted program, and never again once Rex turns out to lack it.
+function Tracker:reported_to_rex(sid, bid)
+  if self.rex_resume == false then return nil end
+  local res, err = M.resume_records(sid, bid)
+  if not res then
+    if tostring(err):find("no method", 1, true) then self.rex_resume = false end
+    return nil
+  end
+  self.rex_resume = true
+  for _, r in ipairs(res.records or {}) do
+    if r.chosen then return true end
+  end
+  return nil
+end
+
 function Tracker:probe(sid, bid, entry)
   local proc, err = M.probe_process(sid, bid)
   if not proc then return false, err end
@@ -88,6 +112,9 @@ function Tracker:probe(sid, bid, entry)
       entry.program = argv and { key = ident.key, argv = argv } or nil
     end
     entry.pid = ident.pid
+    -- Asked on every probe: a program such as Claude Code reports a moment
+    -- after it starts, and can stop reporting without a new process.
+    if entry.program then entry.program.rex = self:reported_to_rex(sid, bid) end
   else
     entry.program, entry.pid = nil, nil
   end
