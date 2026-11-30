@@ -106,15 +106,18 @@ local function shell_ready(proc)
 end
 
 -- Waits (briefly, and only where pausing is allowed) for the shell to start,
--- then types the command. Returns ok, err.
+-- then types the command. Returns ok, err. A pane that existed before the
+-- restore (item.in_place) gets the command only while a shell is at its
+-- prompt: by now Rex may have resumed a program there, or the user started
+-- one, and typing into it would send keys to that program.
 function M.relaunch(item)
-  if rex.sleep then
-    for _ = 1, 16 do
-      local proc = snapshot.probe_process(item.session_id, item.block_id)
-      if shell_ready(proc) then break end
-      rex.sleep(0.25)
-    end
+  local ready = false
+  for _ = 1, (rex.sleep and 16 or 1) do
+    ready = shell_ready(snapshot.probe_process(item.session_id, item.block_id))
+    if ready or not rex.sleep then break end
+    rex.sleep(0.25)
   end
+  if item.in_place and not ready then return false, "skipped, the pane is busy", true end
   local data = item.nudge and "\r" or (util.shell_join(item.argv) .. "\r")
   local res, err = util.block_call(item.session_id, item.block_id, "write", { data = data })
   return res ~= nil, err
@@ -123,7 +126,7 @@ end
 -- Runs the whole plan; returns a summary table. Never raises.
 function M.execute(plan, cfg, say)
   say = say or function() end
-  local result = { created = 0, relaunched = 0, errors = {} }
+  local result = { created = 0, relaunched = 0, skipped = 0, errors = {} }
   local queue = {}
   for _, saved in ipairs(plan.missing or {}) do
     local res, err = M.restore_session(saved, cfg)
@@ -139,8 +142,11 @@ function M.execute(plan, cfg, say)
   end
   for _, r in ipairs(plan.relaunch or {}) do queue[#queue + 1] = r end
   for _, r in ipairs(queue) do
-    local ok, err = M.relaunch(r)
-    if r.nudge then
+    local ok, err, skipped = M.relaunch(r)
+    if skipped then
+      result.skipped = result.skipped + 1
+      say("· " .. util.shell_join(r.argv) .. ": " .. err)
+    elseif r.nudge then
       -- The empty line from restore_session: not a program, nothing to report.
     elseif ok then
       result.relaunched = result.relaunched + 1

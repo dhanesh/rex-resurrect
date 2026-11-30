@@ -314,6 +314,79 @@ for _, case in ipairs({ { "session", "s1" }, { "block", "b1" } }) do
   end)
 end
 
+-- Rex's own program resume (Rex 0.1.0-preview.24 and later).
+local function rex_view()
+  local b = {}
+  for id, v in pairs(blocks) do b[id] = v end
+  b["block:d"] = { label = "shell", cwd = "/d", program = { key = "nvim", argv = { "nvim", "main.go" }, rex = true } }
+  return snapshot.session_from_view(view, b)
+end
+test("plan: a program that reported to Rex is left to Rex in a session Rex restored", function()
+  local s = rex_view()
+  local live = { { session_id = "session:1", label = "work", block_ids = { ["block:b"] = true, ["block:d"] = true } } }
+  local idle = function() return { idle = true } end
+  local p = plan.build({ saved_at = 1, sessions = { s } }, live, idle, cfg)
+  eq(#p.relaunch, 1); eq(p.relaunch[1].block_id, "block:b", "tail did not report: still ours")
+  eq(p.relaunch[1].in_place, true)
+  eq(p.left_to_rex, 1)
+  eq(plan.describe(p, 2):find("Rex's own program resume decides about 1 program", 1, true) ~= nil, true)
+  p = plan.build({ saved_at = 1, sessions = { s } }, live, idle, config.merge({ defer_to_rex = false }))
+  eq(#p.relaunch, 2, "defer_to_rex = false")
+end)
+test("restore: a session Rex lost still gets the reported program back", function()
+  local _, leaves = restore.create_request(rex_view(), "work")
+  local argv = programs.restore_argv(leaves[2].leaves[1].program, "/d", cfg)
+  eq(argv, { "nvim", "main.go" })
+end)
+test("relaunch: never types into an existing pane that is not at a prompt", function()
+  local real_probe, real_call, real_sleep = snapshot.probe_process, util.call, rex.sleep
+  local writes = {}
+  util.call = function(method, params)
+    if method == "block.method" and params.method == "write" then writes[#writes + 1] = params.args.data return {} end
+    return nil, "unexpected"
+  end
+  rex.sleep = function() end
+  local fg = "top"
+  snapshot.probe_process = function() return { foreground = { argv0 = fg } } end
+  local ok, err = pcall(function()
+    local done, msg, skipped = restore.relaunch({ session_id = "s", block_id = "b", argv = { "top" }, in_place = true })
+    eq({ done, skipped, #writes }, { false, true, 0 }, "busy pane:")
+    eq(msg:find("busy", 1, true) ~= nil, true)
+    fg = "-zsh"
+    done = restore.relaunch({ session_id = "s", block_id = "b", argv = { "top" }, in_place = true })
+    eq({ done, writes[1] }, { true, "top\r" }, "at a prompt:")
+    -- A pane the restore just created still gets its command once the wait ends.
+    fg = "top"; writes = {}
+    done = restore.relaunch({ session_id = "s", block_id = "n", argv = { "less", "x" } })
+    eq({ done, writes[1] }, { true, "less x\r" }, "new pane:")
+  end)
+  snapshot.probe_process, util.call, rex.sleep = real_probe, real_call, real_sleep
+  if not ok then error(err, 0) end
+end)
+test("tracker: notes programs that reported to Rex, and stops asking an older Rex", function()
+  local srv = fake_server(); srv.sessions = { "s1" }
+  local real_records, real_argv = snapshot.resume_records, programs.read_argv
+  local asked, answer = 0, { records = { { chosen = true, trusted = false, untrusted_reason = "no_rule" } } }
+  snapshot.resume_records = function() asked = asked + 1 if answer then return answer end return nil, 'block 1 has no method "program_resume_records"' end
+  programs.read_argv = function() return { "nvim", "x" } end
+  local ok, err = pcall(function()
+    with_fake(srv, function()
+      snapshot.probe_process = function() return { foreground = { argv0 = "nvim", pid = 7, cwd = "/tmp" } } end
+      local t = snapshot.tracker(cfg)
+      t:mark_all(); assert(t:refresh())
+      local leaf = t:snapshot().sessions[1].windows[1].layout.block
+      eq(leaf.program.rex, true, "untrusted record still counts:")
+      answer = nil
+      local t2 = snapshot.tracker(cfg)
+      t2:mark_all(); assert(t2:refresh()); t2:mark_all(); assert(t2:refresh())
+      eq(t2:snapshot().sessions[1].windows[1].layout.block.program.rex, nil, "older Rex:")
+    end)
+  end)
+  snapshot.resume_records, programs.read_argv = real_records, real_argv
+  if not ok then error(err, 0) end
+  eq(asked, 2, "older Rex is asked once")
+end)
+
 test("regression: runtime keeps table state across caught errors", function()
   local st = { n = 0 }
   local function inc() st.n = st.n + 1 end

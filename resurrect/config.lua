@@ -35,6 +35,7 @@ M.defaults = {
   state_dir = state_home() .. "/rex-resurrect",
   on_restart = "ask",        -- "ask": prompt; "auto": restore silently; "off": never offer
   restore_programs = true,   -- relaunch allowlisted programs in restored panes
+  defer_to_rex = true,       -- leave programs that report to Rex (program resume) to Rex
   extra_programs = {},       -- added to default_programs
   exclude_programs = {},     -- removed from default_programs
   save_debounce = 2,         -- seconds to let a burst of events settle before saving

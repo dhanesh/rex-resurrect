@@ -27,6 +27,7 @@ for sh in zsh bash; do
   sed -i "s#^\(tester:.*:\)[^:]*\$#\1$(command -v $sh)#" /etc/passwd
   su tester -c "cd ~/rr && bash tests/shell-e2e.sh $sh"
 done
+su tester -c "cd ~/rr && bash tests/rex-resume.sh"
 '
 
 status=0

@@ -155,6 +155,24 @@ gaps instead of competing with it:
 
 It never closes, replaces or duplicates anything. Restoring only adds.
 
+**Rex's own program resume.** From Rex 0.1.0-preview.24, a program can report
+to Rex how to resume it, and Rex's
+[resume rules](https://www.superlogical.com/rex/docs/customize/resume-rules)
+decide whether it comes back. Claude Code reports this through the hook that
+`rex skill setup` installs, and Rex resumes it in the same conversation, which
+is better than rex-resurrect's `claude --continue`. So when a program has
+reported to Rex, rex-resurrect leaves it to Rex in the sessions Rex restored,
+including when your rules say not to resume it. Programs that never reported
+(`nvim`, `less`, `htop`, … with no rule of their own) are still reopened by
+rex-resurrect, and in a session Rex lost, rex-resurrect reopens everything it
+saved, since Rex has nothing left to resume there. To have rex-resurrect
+reopen programs regardless, set `defer_to_rex = false`.
+
+What rex-resurrect adds to Rex's restore: each pane's output and history
+(with the [shell hook](#shell-history-and-output-optional)), a copy of the
+layout outside Rex's own state, older snapshots, and a question before
+anything is reopened.
+
 ## Shell history and output (optional)
 
 Rex brings plain shell panes back in the right folder, but empty: no output,
@@ -216,6 +234,7 @@ the values below are the defaults, except the examples in the lists:
 return {
   on_restart = "ask",          -- "ask" | "auto" (restore silently) | "off"
   restore_programs = true,     -- reopen allowlisted programs
+  defer_to_rex = true,         -- leave programs that reported to Rex to Rex's resume rules
   extra_programs = { "ssh" },  -- add to the allowlist (default: none)
   exclude_programs = { "claude" }, -- remove from it (default: none)
   strategies = {               -- argv to reopen with, or false to never reopen
@@ -374,6 +393,7 @@ tests/e2e.sh            # full lifecycle against a throwaway server (never yours
 tests/get-test.sh       # get.sh against a local release copy, sandboxed, no service
 tests/shell-e2e.sh      # the zsh hook through two restarts, on a throwaway server and zsh
 RR_TEST_RC=~/.zshrc tests/shell-e2e.sh   # the same, after your own zsh config (read only)
+tests/rex-resume.sh     # next to Rex's own program resume (Linux, Rex 0.1.0-preview.24 or later)
 tests/linux.sh          # all of the above in Ubuntu and Alpine containers, plus the bash hook
 ```
 
