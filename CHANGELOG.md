@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+* **Fix: updating on macOS could leave the saver stopped.** `install.sh`
+  (and so `get.sh`) loaded the new launch agent while launchd was still
+  removing the old one, which fails with "Bootstrap failed: 5". It now waits
+  for the old one to go and retries.
+* **Fix: `install.sh` failed on Linux without systemd** (containers, Alpine
+  with OpenRC, WSL without systemd) after it had installed the plugin. It now
+  says how to start the saver and finishes.
+
 ## v0.1.3 — 2026-11-30
 
 * **Works with Rex's own program resume** (Rex 0.1.0-preview.24 and later).

@@ -120,11 +120,29 @@ case $(uname -s) in
 </dict>
 </plist>
 EOF
+    # bootout returns before launchd has removed the old job, and a bootstrap
+    # while it is still there fails ("Bootstrap failed: 5"), which would leave
+    # the saver stopped after an update. Wait for it to go, and retry.
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-    launchctl bootstrap "gui/$(id -u)" "$PLIST"
+    i=0
+    while launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && [ $i -lt 50 ]; do sleep 0.2; i=$((i + 1)); done
+    i=0
+    until launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; do
+      i=$((i + 1))
+      [ $i -lt 5 ] || { launchctl bootstrap "gui/$(id -u)" "$PLIST"; exit 1; }
+      sleep 1
+    done
     say "✓ launchd agent $LABEL running (log: $STATE/daemon.log)"
     ;;
   Linux)
+    # Containers, OpenRC (Alpine), WSL without systemd: no user manager to talk
+    # to. Say so instead of failing after the plugin is already installed.
+    if ! { command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; }; then
+      say "· no systemd user session here; run $DEST/resurrectd.sh yourself (e.g. from your init system)"
+      say ""
+      say "Done. Status: rex do resurrect_status"
+      exit 0
+    fi
     UNIT_DIR=$CONFIG_HOME/systemd/user
     mkdir -p "$UNIT_DIR"
     cat >"$UNIT_DIR/rex-resurrect.service" <<EOF
