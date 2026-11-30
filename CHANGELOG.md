@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.4 — 2026-12-01
 
 * **Fix: updating on macOS could leave the saver stopped.** `install.sh`
   (and so `get.sh`) loaded the new launch agent while launchd was still
