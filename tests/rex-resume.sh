@@ -76,13 +76,14 @@ mkdir -p "$T/bin" "$XDG_CONFIG_HOME/rex"
 cat >"$T/bin/resume-wrap" <<'EOF'
 #!/bin/sh
 # Reports "$@" to Rex as the resume command of the program it becomes. The
-# report is sent just after the exec, so that Rex finds the program, not this
-# script, under the reported pid.
+# report is sent after the exec, so that Rex finds the program, not this
+# script, under the reported pid. It comes seconds later, as Claude Code's hook
+# does: after rex-resurrect has already looked at the pane once.
 if [ -n "$OSC7577_TOKEN" ]; then
   args=$(for a in "$@"; do printf '%s' "$a" | base64 | tr -d '\n'; echo; done | paste -sd, -)
   body=$(printf 'pid=%s:time=%s:argv=%s' "$$" "$(date +%s)" "$args")
   mac=$(printf '%s:%s' "$body" "$OSC7577_TOKEN" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-64)
-  ( sleep 0.5; printf '\033]7577;%s:mac=%s\033\\' "$body" "$mac" > /dev/tty ) &
+  ( sleep 4; printf '\033]7577;%s:mac=%s\033\\' "$body" "$mac" > /dev/tty ) &
 fi
 unset OSC7577_TOKEN
 exec "$@"

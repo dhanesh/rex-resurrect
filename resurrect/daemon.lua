@@ -95,6 +95,14 @@ rex.on("session_view_changed", handler(function(ev) tracker:mark_session(ev.sess
 local function block_event(ev) tracker:mark_block(ev.block_id); scroll:mark(ev.block_id); schedule() end
 rex.on("com.superlogical.terminal.pwd_changed", handler(block_event))
 rex.on("com.superlogical.terminal.process_changed", handler(block_event))
+-- A program reports its resume command to Rex (preview.24 and later) a moment
+-- after it starts: Claude Code's hook runs after the process_changed above was
+-- already handled. Without this the pane would look unreported until the next
+-- resync, and a restart would relaunch a program the user's Rex rules refuse.
+-- An older Rex never sends it, and accepts the subscription.
+rex.on("com.superlogical.terminal.program_resume_changed", handler(function(ev)
+  tracker:mark_block(ev.block_id); schedule()
+end))
 
 -- Safety net for anything an event did not tell us (e.g. dropped events).
 rex.every(cfg.resync_interval, handler(function() tracker:mark_all(); scroll:mark_running(tracker); schedule() end))

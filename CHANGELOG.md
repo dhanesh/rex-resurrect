@@ -8,12 +8,16 @@
   Rex resume rules decide, and rex-resurrect never brings back something they
   leave out. Programs that never reported are reopened as before, and so is
   everything in a session Rex lost. `defer_to_rex = false` turns this off.
+  The saver notices a report the moment Rex does (Rex's
+  `program_resume_changed` event), since Claude Code reports a few seconds
+  after it starts. Checked with real Claude Code and Rex's hook.
 * **Fix: a command is never typed into a busy pane.** Reopening a program in
   an existing pane used to type the command after 4 seconds even if no shell
   prompt had appeared, so it could land in a program that Rex, or you, had
   started there meanwhile. Now such a pane is skipped.
 * Tests: `tests/rex-resume.sh` runs rex-resurrect next to Rex's program
-  resume, with a program that reports itself; `tests/linux.sh` runs it too.
+  resume, with a program that reports itself seconds after it starts, as
+  Claude Code does; `tests/linux.sh` runs it too.
 
 ## v0.1.2 — 2026-11-24
 
