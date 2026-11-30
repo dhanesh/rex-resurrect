@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.3 — unreleased
+## v0.1.3 — 2026-11-30
 
 * **Works with Rex's own program resume** (Rex 0.1.0-preview.24 and later).
   A program that has reported to Rex how to resume it, such as Claude Code
