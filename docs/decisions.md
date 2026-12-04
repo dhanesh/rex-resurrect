@@ -29,3 +29,4 @@ Decisions made by the project owner, newest last.
 | 2026-12-04 | Add a setting to PR #6 to choose the palette result style | `palette_result = "pane"` (default) or `"list"` (rex.ui) in resurrect-config.lua; each falls back to the other. The user will compare the list once the server runs 1.0.1. |
 | 2026-12-04 | PR #6 merged: release v0.1.7 and update the tap | Released from `main` the same way as v0.1.6. |
 | 2026-12-04 | Air restarted but showed no pane history: the shell hook was never added (setup only printed it as optional). User chose: setup asks to add it, and make a PR | install.sh asks in a terminal ([y/N], Enter skips), `--shell-hook`/`--no-shell-hook` flags, marked block in ~/.zshrc or ~/.bashrc with a backup; uninstall removes the block. Default No because saved output can hold secrets. |
+| 2026-12-05 | PR #7 merged: release v0.1.8 and update the tap | Released from `main` the same way as v0.1.7. |

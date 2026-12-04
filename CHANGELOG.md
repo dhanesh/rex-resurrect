@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.8 — 2026-12-05
 
 * **Setup asks to add the shell hook** (per-pane history and output) to
   `~/.zshrc` or `~/.bashrc`, between markers, with a backup. Answer `y` to add
