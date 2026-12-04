@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.7 — 2026-12-04
 
 * **Palette results show in a small floating pane** at the top right of the
   window, which closes itself after 5 seconds (15 when a restore reports
