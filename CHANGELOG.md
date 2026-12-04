@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.5 — 2026-12-04
 
 * **Fix: palette actions showed nothing.** Save, Restore and Status ran but
   returned their result to nowhere; from the palette or a key they now show
