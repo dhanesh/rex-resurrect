@@ -1,6 +1,6 @@
 #!/bin/sh
 # rex-resurrect command, for package-manager installs (Homebrew).
-#   rex-resurrect setup     hook init.lua and link the plugin (once per user)
+#   rex-resurrect setup     hook init.lua, link the plugin, offer the shell hook (once per user)
 #   rex-resurrect remove    undo setup (snapshots are kept)
 #   rex-resurrect status    what was saved, and when
 #   rex-resurrect version
