@@ -235,6 +235,7 @@ return {
   on_restart = "ask",          -- "ask" | "auto" (restore silently) | "off"
   restore_programs = true,     -- reopen allowlisted programs
   defer_to_rex = true,         -- leave programs that reported to Rex to Rex's resume rules
+  palette_result = "pane",     -- palette results: "pane" (floating, closes itself) or "list"
   extra_programs = { "ssh" },  -- add to the allowlist (default: none)
   exclude_programs = { "claude" }, -- remove from it (default: none)
   strategies = {               -- argv to reopen with, or false to never reopen
@@ -248,6 +249,13 @@ return {
   scrollback_poll = 15,        -- look for commands run in hooked panes this often
 }
 ```
+
+`palette_result` decides how **Resurrect: Save Now / Restore / Status** show
+their result when run from the palette or a key: `"pane"` is a small floating
+pane at the window's top right that closes itself after a few seconds;
+`"list"` is Rex's own palette-style list (`rex.ui`), which you close. The list
+needs a Rex server as new as the app; when the server refuses it, the pane is
+shown instead. Actions read this setting each time they run.
 
 Numbers are clamped to sane ranges. A bad value is ignored, with a warning in
 the log, rather than breaking saving. The saver reads this file when it

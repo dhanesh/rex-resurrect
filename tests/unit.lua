@@ -63,6 +63,14 @@ test("config clamps numbers and rejects wrong types", function()
   eq(#warnings, 3)
 end)
 
+test("config palette_result: pane by default, list allowed, anything else pane", function()
+  eq(config.merge({}).palette_result, "pane")
+  eq(config.merge({ palette_result = "list" }).palette_result, "list")
+  local w = {}
+  eq(config.merge({ palette_result = "toast" }, function(m) w[#w + 1] = m end).palette_result, "pane")
+  eq(#w, 1)
+end)
+
 test("config extra/exclude programs", function()
   local c = config.merge({ extra_programs = { "ssh" }, exclude_programs = { "claude" } })
   eq(c.programs.ssh, true)
@@ -400,6 +408,17 @@ test("actions: palette results read as a sentence", function()
   eq(t, "Nothing restored"); eq(l, { "no snapshot has been saved yet" })
   t, l = actions.describe("status", { on_restart = "ask", history = 0, state_dir = "/s" })
   eq(t, "Nothing saved yet"); eq(l, { "On restart: ask", "0 older snapshots in /s" })
+end)
+
+test("actions: the notice pane floats top-right, unfocused, and runs no shell", function()
+  local actions = require("resurrect.actions")
+  local l = actions.notice_layer("session:x", "Saved", { "a", "b" }, 5)
+  eq(l.session_id, "session:x"); eq(l.focus, false)
+  eq(l.bounds[1] + l.bounds[3] <= 1, true, "fits")
+  eq(l.bounds[1] >= 0.5 and l.bounds[2] < 0.1, true, "top-right")
+  local o = l.layout.block.options
+  eq(o.shell, "none"); eq(l.layout.block.label, "rex-resurrect-notice")
+  eq({ o.command[5], o.command[6], o.command[7], o.command[8] }, { "5", "Saved", "a", "b" })
 end)
 
 test("regression: runtime keeps table state across caught errors", function()

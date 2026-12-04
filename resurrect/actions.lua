@@ -6,11 +6,14 @@ local M = {}
 
 -- Rex calls run(ctx, args): ctx.origin is "palette", "key" or "api" (rex do).
 -- Only palette and key runs show the result on screen; rex do gets it as JSON
--- and must never wait on a question in the app.
+-- and never opens anything.
 local function wants_ui(ctx)
   return type(ctx) == "table" and (ctx.origin == "palette" or ctx.origin == "key")
-    and type(rex.ui) == "table" and type(rex.ui.pick) == "function"
 end
+
+M.NOTICE_LABEL = "rex-resurrect-notice"
+M.NOTICE_SECONDS = 5
+M.NOTICE_SECONDS_ERRORS = 15
 
 -- One screen of text for a result: a title and its lines.
 function M.describe(cmd, r, lines)
@@ -50,13 +53,57 @@ function M.describe(cmd, r, lines)
   return title or ("Resurrect: " .. cmd), out
 end
 
--- rex.ui.pick as a message box. Called straight from run: rex.ui fails under
--- pcall. Any answer, or none, is fine.
-local function show(title, lines)
+-- The small floating pane in the top-right corner that shows a result and
+-- closes itself: its program prints the text, waits, and exits, and Rex closes
+-- a terminal whose program has exited. It never takes focus.
+local NOTICE_SH = [[
+secs=$1; shift
+# Clear first: on macOS, login(1) has already printed "Last login: ...".
+printf '\033[H\033[2J\033[?25l\n \033[1m%s\033[0m\n' "$1"; shift
+for l in "$@"; do printf ' %s\n' "$l"; done
+sleep "$secs"
+]]
+
+function M.notice_layer(session_id, title, lines, secs)
+  local argv = { "/bin/sh", "-c", NOTICE_SH, "rex-resurrect", tostring(secs), title }
+  for _, l in ipairs(lines) do argv[#argv + 1] = l end
+  local h = math.min(0.6, math.max(0.15, 0.045 * (#lines + 3)))
+  return {
+    session_id = session_id,
+    bounds = { 0.6, 0.02, 0.38, h },
+    focus = false,
+    layout = { block = {
+      flavor = "com.superlogical.terminal.shell",
+      label = M.NOTICE_LABEL,
+      options = { shell = "none", command = argv },
+    } },
+  }
+end
+
+local function show_pane(ctx, title, lines, secs)
+  if not ctx.session_id then return false end
+  return require("resurrect.util").call("session.new_layer", M.notice_layer(ctx.session_id, title, lines, secs)) ~= nil
+end
+
+-- rex.ui fails under pcall, so this is called straight from run. A server
+-- older than its apps refuses it ("unsupported"); then the pane is used.
+local function show_list(title, lines)
+  if type(rex.ui) ~= "table" or type(rex.ui.pick) ~= "function" then return false end
   local items = {}
   for i, l in ipairs(lines) do items[#items + 1] = { id = tostring(i), title = l } end
   if #items == 0 then items[1] = { id = "1", title = "Done" } end
-  rex.ui.pick{ title = title, items = items, confirm = "Close" }
+  local r, why = rex.ui.pick{ title = title, items = items, confirm = "Close" }
+  return r ~= nil or why == "cancelled" or why == "timeout"
+end
+
+-- palette_result (resurrect-config.lua) picks the first choice; the other is
+-- the fallback.
+local function show(ctx, mode, title, lines, secs)
+  if mode == "list" then
+    if not show_list(title, lines) then show_pane(ctx, title, lines, secs) end
+  elseif not show_pane(ctx, title, lines, secs) then
+    show_list(title, lines)
+  end
 end
 
 function M.setup()
@@ -68,7 +115,12 @@ function M.setup()
       local lines = {}
       local result = commands.run(cmd, args or {}, function(line) lines[#lines + 1] = line end)
       if #lines > 0 and type(result) == "table" then result.log = lines end
-      if wants_ui(ctx) then show(M.describe(cmd, result, lines)) end
+      if wants_ui(ctx) then
+        local title, out = M.describe(cmd, result, lines)
+        local failed = type(result) == "table" and (result.ok == false or #(result.errors or {}) > 0)
+        local mode = require("resurrect.config").load().palette_result
+        show(ctx, mode, title, out, failed and M.NOTICE_SECONDS_ERRORS or M.NOTICE_SECONDS)
+      end
       return result
     end
   end

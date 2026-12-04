@@ -36,6 +36,7 @@ M.defaults = {
   on_restart = "ask",        -- "ask": prompt; "auto": restore silently; "off": never offer
   restore_programs = true,   -- relaunch allowlisted programs in restored panes
   defer_to_rex = true,       -- leave programs that report to Rex (program resume) to Rex
+  palette_result = "pane",   -- palette/key results: "pane" (floating, closes itself) or "list" (rex.ui)
   extra_programs = {},       -- added to default_programs
   exclude_programs = {},     -- removed from default_programs
   save_debounce = 2,         -- seconds to let a burst of events settle before saving
@@ -90,6 +91,10 @@ function M.merge(user, warn)
   if cfg.on_restart ~= "ask" and cfg.on_restart ~= "auto" and cfg.on_restart ~= "off" then
     warn("on_restart must be ask, auto or off; using ask")
     cfg.on_restart = "ask"
+  end
+  if cfg.palette_result ~= "pane" and cfg.palette_result ~= "list" then
+    warn("palette_result must be pane or list; using pane")
+    cfg.palette_result = "pane"
   end
   return M.finish(cfg)
 end
