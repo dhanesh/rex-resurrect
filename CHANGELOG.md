@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.6 — 2026-12-04
 
 * Checked against Rex 1.0.1's documentation and API:
   * The saver's event handlers take Rex's `(ctx, ev)`; they read the
