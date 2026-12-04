@@ -200,6 +200,14 @@ out=$(echo "{\"action\":\"resurrect_status\",\"origin\":\"palette\",\"session_id
 check "palette run answers" bash -c "echo '$out' | grep -q '\"sessions\"'"
 check "palette run opens a floating notice pane" wait_for 3 has_notice
 check "notice pane closes itself" wait_for 12 no_notice
+# palette_result = "list": with no app to show the list, the pane is shown instead.
+CONF=$XDG_CONFIG_HOME/rex/resurrect-config.lua
+cp "$CONF" "$T/conf.bak"
+echo 'return { min_save_interval = 1, save_debounce = 0.5, settle_delay = 1, palette_result = "list" }' >"$CONF"
+out=$(echo "{\"action\":\"resurrect_status\",\"origin\":\"palette\",\"session_id\":\"$NSID\"}" | timeout 10 rex --autostart=false api call client.action - 2>&1)
+check "palette_result=list falls back to the pane with no app" wait_for 3 has_notice
+cp "$T/conf.bak" "$CONF"
+wait_for 12 no_notice
 
 echo "7. Daemon log has no errors"
 # "server went away" is rex itself reporting the (intentional) server stops.

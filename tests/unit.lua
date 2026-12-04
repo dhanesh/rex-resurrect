@@ -63,6 +63,14 @@ test("config clamps numbers and rejects wrong types", function()
   eq(#warnings, 3)
 end)
 
+test("config palette_result: pane by default, list allowed, anything else pane", function()
+  eq(config.merge({}).palette_result, "pane")
+  eq(config.merge({ palette_result = "list" }).palette_result, "list")
+  local w = {}
+  eq(config.merge({ palette_result = "toast" }, function(m) w[#w + 1] = m end).palette_result, "pane")
+  eq(#w, 1)
+end)
+
 test("config extra/exclude programs", function()
   local c = config.merge({ extra_programs = { "ssh" }, exclude_programs = { "claude" } })
   eq(c.programs.ssh, true)

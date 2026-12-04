@@ -6,8 +6,10 @@
   window, which closes itself after 5 seconds (15 when a restore reports
   errors) and never takes focus. The `rex.ui` list from v0.1.5 needs a Rex
   server and app of matching versions; a server older than its apps refuses
-  it ("unsupported"), which is why nothing appeared. That list is now only
-  the fallback.
+  it ("unsupported"), which is why nothing appeared.
+* **New setting `palette_result`**: `"pane"` (default) or `"list"`, Rex's
+  palette-style list (`rex.ui`) that you close yourself. Each falls back to
+  the other when it can't be shown. Read each time an action runs.
 
 ## v0.1.6 — 2026-12-04
 

@@ -80,18 +80,29 @@ function M.notice_layer(session_id, title, lines, secs)
   }
 end
 
--- Floating pane first; the rex.ui list (called straight from run: it fails
--- under pcall) only if the pane can't be made.
-local function show(ctx, title, lines, secs)
-  if ctx.session_id then
-    local res = require("resurrect.util").call("session.new_layer", M.notice_layer(ctx.session_id, title, lines, secs))
-    if res then return end
-  end
-  if type(rex.ui) == "table" and type(rex.ui.pick) == "function" then
-    local items = {}
-    for i, l in ipairs(lines) do items[#items + 1] = { id = tostring(i), title = l } end
-    if #items == 0 then items[1] = { id = "1", title = "Done" } end
-    rex.ui.pick{ title = title, items = items, confirm = "Close" }
+local function show_pane(ctx, title, lines, secs)
+  if not ctx.session_id then return false end
+  return require("resurrect.util").call("session.new_layer", M.notice_layer(ctx.session_id, title, lines, secs)) ~= nil
+end
+
+-- rex.ui fails under pcall, so this is called straight from run. A server
+-- older than its apps refuses it ("unsupported"); then the pane is used.
+local function show_list(title, lines)
+  if type(rex.ui) ~= "table" or type(rex.ui.pick) ~= "function" then return false end
+  local items = {}
+  for i, l in ipairs(lines) do items[#items + 1] = { id = tostring(i), title = l } end
+  if #items == 0 then items[1] = { id = "1", title = "Done" } end
+  local r, why = rex.ui.pick{ title = title, items = items, confirm = "Close" }
+  return r ~= nil or why == "cancelled" or why == "timeout"
+end
+
+-- palette_result (resurrect-config.lua) picks the first choice; the other is
+-- the fallback.
+local function show(ctx, mode, title, lines, secs)
+  if mode == "list" then
+    if not show_list(title, lines) then show_pane(ctx, title, lines, secs) end
+  elseif not show_pane(ctx, title, lines, secs) then
+    show_list(title, lines)
   end
 end
 
@@ -107,7 +118,8 @@ function M.setup()
       if wants_ui(ctx) then
         local title, out = M.describe(cmd, result, lines)
         local failed = type(result) == "table" and (result.ok == false or #(result.errors or {}) > 0)
-        show(ctx, title, out, failed and M.NOTICE_SECONDS_ERRORS or M.NOTICE_SECONDS)
+        local mode = require("resurrect.config").load().palette_result
+        show(ctx, mode, title, out, failed and M.NOTICE_SECONDS_ERRORS or M.NOTICE_SECONDS)
       end
       return result
     end
