@@ -402,6 +402,17 @@ test("actions: palette results read as a sentence", function()
   eq(t, "Nothing saved yet"); eq(l, { "On restart: ask", "0 older snapshots in /s" })
 end)
 
+test("actions: the notice pane floats top-right, unfocused, and runs no shell", function()
+  local actions = require("resurrect.actions")
+  local l = actions.notice_layer("session:x", "Saved", { "a", "b" }, 5)
+  eq(l.session_id, "session:x"); eq(l.focus, false)
+  eq(l.bounds[1] + l.bounds[3] <= 1, true, "fits")
+  eq(l.bounds[1] >= 0.5 and l.bounds[2] < 0.1, true, "top-right")
+  local o = l.layout.block.options
+  eq(o.shell, "none"); eq(l.layout.block.label, "rex-resurrect-notice")
+  eq({ o.command[5], o.command[6], o.command[7], o.command[8] }, { "5", "Saved", "a", "b" })
+end)
+
 test("regression: runtime keeps table state across caught errors", function()
   local st = { n = 0 }
   local function inc() st.n = st.n + 1 end

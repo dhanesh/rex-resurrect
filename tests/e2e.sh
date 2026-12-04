@@ -191,10 +191,15 @@ out=$(X do resurrect_restore from=no-such-snapshot.json --json 2>&1)
 check "action arguments reach restore (from=)" bash -c "echo '$out' | grep -q 'cannot read'"
 out=$(X do resurrect_restore bogus=1 2>&1)
 check "restore rejects an argument it doesn't take" bash -c "echo '$out' | grep -q 'bogus'"
-# From the palette the result is shown with rex.ui; with no app attached that
-# returns at once, and the action still answers.
-out=$(echo '{"action":"resurrect_status","origin":"palette"}' | timeout 10 rex --autostart=false api call client.action - 2>&1)
-check "palette run answers without an app attached" bash -c "echo '$out' | grep -q '\"sessions\"'"
+# From the palette the result shows in a small floating pane that closes
+# itself; rex do (above) never opens one.
+has_notice() { X api call session.view -s "$NSID" 2>/dev/null | grep -q '"label": *"rex-resurrect-notice"'; }
+no_notice() { ! has_notice; }
+check "rex do opens no notice pane" no_notice
+out=$(echo "{\"action\":\"resurrect_status\",\"origin\":\"palette\",\"session_id\":\"$NSID\"}" | timeout 10 rex --autostart=false api call client.action - 2>&1)
+check "palette run answers" bash -c "echo '$out' | grep -q '\"sessions\"'"
+check "palette run opens a floating notice pane" wait_for 3 has_notice
+check "notice pane closes itself" wait_for 12 no_notice
 
 echo "7. Daemon log has no errors"
 # "server went away" is rex itself reporting the (intentional) server stops.

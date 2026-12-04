@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* **Palette results show in a small floating pane** at the top right of the
+  window, which closes itself after 5 seconds (15 when a restore reports
+  errors) and never takes focus. The `rex.ui` list from v0.1.5 needs a Rex
+  server and app of matching versions; a server older than its apps refuses
+  it ("unsupported"), which is why nothing appeared. That list is now only
+  the fallback.
+
 ## v0.1.6 — 2026-12-04
 
 * Checked against Rex 1.0.1's documentation and API:
