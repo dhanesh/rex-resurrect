@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+* **Fix: palette actions showed nothing.** Save, Restore and Status ran but
+  returned their result to nowhere; from the palette or a key they now show
+  it (for example "Nothing to restore" or "Saved 2 sessions, …"). `rex do`
+  still prints JSON and never waits on the app.
+* **Fix: `rex do resurrect_restore from=…` ignored `from`.** Rex passes an
+  action's context first and its arguments second; the arguments now reach
+  the command.
+* Tested with Rex 1.0.1.
+
 ## v0.1.4 — 2026-12-01
 
 * **Fix: updating on macOS could leave the saver stopped.** `install.sh`

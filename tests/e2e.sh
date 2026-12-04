@@ -186,6 +186,13 @@ out=$(X do resurrect_status --json 2>&1)
 check "resurrect_status action works" bash -c "echo '$out' | grep -q '\"sessions\"'"
 out=$(X do resurrect_save --json 2>&1)
 check "resurrect_save action works" bash -c "echo '$out' | grep -q '\"ok\": true'"
+# Rex calls run(ctx, args): the arguments must reach the command.
+out=$(X do resurrect_restore from=no-such-snapshot.json --json 2>&1)
+check "action arguments reach restore (from=)" bash -c "echo '$out' | grep -q 'cannot read'"
+# From the palette the result is shown with rex.ui; with no app attached that
+# returns at once, and the action still answers.
+out=$(echo '{"action":"resurrect_status","origin":"palette"}' | timeout 10 rex --autostart=false api call client.action - 2>&1)
+check "palette run answers without an app attached" bash -c "echo '$out' | grep -q '\"sessions\"'"
 
 echo "7. Daemon log has no errors"
 # "server went away" is rex itself reporting the (intentional) server stops.

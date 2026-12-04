@@ -387,6 +387,21 @@ test("tracker: notes programs that reported to Rex, and stops asking an older Re
   eq(asked, 2, "older Rex is asked once")
 end)
 
+test("actions: palette results read as a sentence", function()
+  local actions = require("resurrect.actions")
+  local t, l = actions.describe("save", { ok = true, changed = false, sessions = 2, windows = 3, panes = 4 })
+  eq(t, "Saved 2 sessions, 3 windows, 4 panes"); eq(l, { "Nothing changed since the last save." })
+  t, l = actions.describe("restore", { ok = true, created = 0, relaunched = 0 },
+    { "Nothing to restore: everything in the snapshot is already open." })
+  eq(t, "Nothing to restore"); eq(#l, 1)
+  t = actions.describe("restore", { ok = true, created = 1, relaunched = 2, errors = {} })
+  eq(t, "Restored 1 sessions, 2 programs")
+  t, l = actions.describe("restore", { ok = false, error = "no snapshot has been saved yet" })
+  eq(t, "Nothing restored"); eq(l, { "no snapshot has been saved yet" })
+  t, l = actions.describe("status", { on_restart = "ask", history = 0, state_dir = "/s" })
+  eq(t, "Nothing saved yet"); eq(l, { "On restart: ask", "0 older snapshots in /s" })
+end)
+
 test("regression: runtime keeps table state across caught errors", function()
   local st = { n = 0 }
   local function inc() st.n = st.n + 1 end
