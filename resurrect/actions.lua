@@ -73,7 +73,9 @@ function M.setup()
     end
   end
   rex.action{ name = "resurrect_save", title = "Resurrect: Save Now", run = run("save") }
-  rex.action{ name = "resurrect_restore", title = "Resurrect: Restore Saved Sessions", run = run("restore") }
+  -- from: "last", "history" (newest archived) or a snapshot file name.
+  rex.action{ name = "resurrect_restore", title = "Resurrect: Restore Saved Sessions",
+    args = { from = "string?" }, run = run("restore") }
   rex.action{ name = "resurrect_status", title = "Resurrect: Status", run = run("status") }
 end
 

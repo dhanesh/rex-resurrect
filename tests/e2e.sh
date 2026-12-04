@@ -189,6 +189,8 @@ check "resurrect_save action works" bash -c "echo '$out' | grep -q '\"ok\": true
 # Rex calls run(ctx, args): the arguments must reach the command.
 out=$(X do resurrect_restore from=no-such-snapshot.json --json 2>&1)
 check "action arguments reach restore (from=)" bash -c "echo '$out' | grep -q 'cannot read'"
+out=$(X do resurrect_restore bogus=1 2>&1)
+check "restore rejects an argument it doesn't take" bash -c "echo '$out' | grep -q 'bogus'"
 # From the palette the result is shown with rex.ui; with no app attached that
 # returns at once, and the action still answers.
 out=$(echo '{"action":"resurrect_status","origin":"palette"}' | timeout 10 rex --autostart=false api call client.action - 2>&1)
