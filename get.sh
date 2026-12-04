@@ -9,6 +9,7 @@
 # Options:
 #   --version TAG   install that release (default: the latest)
 #   --no-service    don't install the background saver service
+#   --shell-hook    add the shell hook (per-pane history and output) to ~/.zshrc or ~/.bashrc
 #   --uninstall     remove rex-resurrect (add --purge to delete saved snapshots)
 #
 # It downloads the release archive, checks it against the release's SHA256SUMS,
@@ -33,6 +34,7 @@ rex_resurrect_get() {
       --version=*) VERSION=${1#--version=} ;;
       --no-service) PASS="$PASS --no-service" ;;
       --purge) PASS="$PASS --purge" ;;
+      --shell-hook|--no-shell-hook) PASS="$PASS $1" ;;
       --uninstall) ACTION=uninstall ;;
       --link) die "--link needs a checkout to point at; clone the repo and run ./install.sh --link" ;;
       -h|--help) sed -n '2,19p' "$0" 2>/dev/null || echo "see https://github.com/$REPO"; exit 0 ;;
@@ -43,6 +45,7 @@ rex_resurrect_get() {
   case $VERSION in ""|v[0-9]*) ;; *) die "--version takes a tag such as v0.1.1, not '$VERSION'" ;; esac
   case "$ACTION$PASS" in
     install*--purge*) die "--purge goes with --uninstall" ;;
+    uninstall*shell-hook*) die "--shell-hook and --no-shell-hook go with an install" ;;
   esac
 
   if [ "$ACTION" = install ]; then

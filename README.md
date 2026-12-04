@@ -91,6 +91,7 @@ cd rex-resurrect
 ./install.sh              # copy the plugin, hook init.lua, start the saver
 ./install.sh --link       # symlink instead of copy, to hack on the plugin
 ./install.sh --no-service # don't install the saver service
+./install.sh --shell-hook # add the shell hook without asking (--no-shell-hook: don't ask)
 ```
 
 ### Where the saver runs
@@ -177,9 +178,11 @@ anything is reopened.
 
 Rex brings plain shell panes back in the right folder, but empty: no output,
 and up-arrow shows your whole shell history rather than that pane's. A small
-shell hook fixes both. Add one line to your shell's startup file (the
-installer prints the right one for your shell). It works with every install
-method:
+shell hook fixes both. `rex-resurrect setup` (or `./install.sh`) asks whether
+to add it to `~/.zshrc` or `~/.bashrc`; answer `y`. `--shell-hook` adds it
+without asking and `--no-shell-hook` skips the question. When the installer
+can't ask (no terminal, as with `curl … | sh`), it prints the line instead.
+To add it yourself, put one line in your shell's startup file:
 
 ```sh
 # ~/.zshrc
@@ -283,8 +286,9 @@ Saved snapshots and settings are kept. The installer restarts the saver.
 Uninstalling stops the saver, removes the plugin and its block from
 `init.lua`, and keeps your snapshots. Add `--purge` (after `--uninstall`, or
 to `./uninstall.sh`) to delete them too, or delete
-`~/.local/state/rex-resurrect` yourself. If you added the shell hook line,
-remove it from your startup file.
+`~/.local/state/rex-resurrect` yourself. The shell hook the installer added
+is taken out of your startup file too (a backup is kept); a line you added
+yourself stays, so remove it by hand.
 
 ## Files
 
@@ -399,6 +403,7 @@ current at Mon 10:25" instead of only showing when it last changed.
 rex do tests/unit.lua   # unit tests, in Rex's own Lua 5.1 runtime
 tests/e2e.sh            # full lifecycle against a throwaway server (never yours)
 tests/get-test.sh       # get.sh against a local release copy, sandboxed, no service
+tests/shell-hook.sh     # setup asks before adding the shell hook; uninstall takes it out (sandboxed)
 tests/shell-e2e.sh      # the zsh hook through two restarts, on a throwaway server and zsh
 RR_TEST_RC=~/.zshrc tests/shell-e2e.sh   # the same, after your own zsh config (read only)
 tests/rex-resume.sh     # next to Rex's own program resume (Linux, Rex 0.1.0-preview.24 or later)

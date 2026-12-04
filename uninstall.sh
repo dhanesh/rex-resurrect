@@ -39,6 +39,16 @@ if [ -f "$INIT" ] && grep -qF -- '-- >>> rex-resurrect >>>' "$INIT"; then
   sed -i.tmp '/^-- >>> rex-resurrect >>>$/,/^-- <<< rex-resurrect <<<$/d' "$INIT" && rm -f "$INIT.tmp"
   echo "✓ removed hook from $INIT (backup kept)"
 fi
+# The shell hook block install.sh added (a line added by hand stays).
+for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+  if [ -f "$rc" ] && grep -qx '# >>> rex-resurrect >>>' "$rc"; then
+    cp "$rc" "$rc.bak-$(date +%Y%m%d-%H%M%S)"
+    # Write back through the file itself, so a symlinked rc file stays a symlink.
+    tmp=$(mktemp) && sed '/^# >>> rex-resurrect >>>$/,/^# <<< rex-resurrect <<<$/d' "$rc" >"$tmp" && cat "$tmp" >"$rc"
+    rm -f "$tmp"
+    echo "✓ removed the shell hook from $rc (backup kept)"
+  fi
+done
 rm -rf "$DEST"
 rex --autostart=false config reload >/dev/null 2>&1 || true
 echo "✓ plugin files removed"

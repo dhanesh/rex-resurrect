@@ -3,15 +3,20 @@
 #   ./install.sh               copy the plugin, hook init.lua, start the saver service
 #   ./install.sh --link        symlink instead of copy (for hacking on the plugin)
 #   ./install.sh --no-service  don't install the launchd/systemd service
+#   ./install.sh --shell-hook  add the shell hook to ~/.zshrc or ~/.bashrc without asking
+#   ./install.sh --no-shell-hook  never add it (no question)
+# Without either, an install run in a terminal asks before adding the hook.
 set -eu
 
 SRC=$(cd "$(dirname "$0")" && pwd)
-MODE=copy SERVICE=yes
+MODE=copy SERVICE=yes SHELL_HOOK=ask
 for arg in "$@"; do
   case $arg in
     --link) MODE=link ;;
     --no-service) SERVICE=no ;;
-    -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
+    --shell-hook) SHELL_HOOK=yes ;;
+    --no-shell-hook) SHELL_HOOK=no ;;
+    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -72,15 +77,42 @@ else
 fi
 "$REX" --autostart=false config reload >/dev/null 2>&1 && say "✓ Rex reloaded its config" || say "· Rex is not running; config loads when it starts"
 
-# 3. Optional shell hook (per-block history and output): never edits rc files.
+# 3. Optional shell hook (per-block history and output). The rc file is only
+#    changed with a yes (asked in a terminal, or --shell-hook), between
+#    markers that uninstall.sh removes again.
 case ${SHELL:-} in
-  zsh|*/zsh)   RC=~/.zshrc HOOK="$DEST/shell/rex-resurrect.zsh" ;;
-  bash|*/bash) RC=~/.bashrc HOOK="$DEST/shell/rex-resurrect.bash" ;;
+  zsh|*/zsh)   RC=$HOME/.zshrc HOOK="$DEST/shell/rex-resurrect.zsh" ;;
+  bash|*/bash) RC=$HOME/.bashrc HOOK="$DEST/shell/rex-resurrect.bash" ;;
   *)           RC="" ;;
 esac
 if [ -n "$RC" ] && ! grep -qF 'resurrect/shell/rex-resurrect' "$RC" 2>/dev/null; then
-  say "· optional, per-block history and output after a restart; add to $RC:"
-  say "    [ -r \"$HOOK\" ] && . \"$HOOK\""
+  case $HOOK in "$HOME"/*) HOOK='$HOME'${HOOK#"$HOME"} ;; esac
+  LINE="[ -r \"$HOOK\" ] && . \"$HOOK\""
+  RC_SHOWN="~${RC#"$HOME"}"
+  if [ "$SHELL_HOOK" = ask ]; then
+    if [ -t 0 ] && [ -t 1 ]; then
+      say "? Shell hook: each pane gets its own history and recent output back after"
+      say "  Rex restarts. Saved output can include anything your commands printed."
+      printf '  Add it to %s? [y/N] ' "$RC_SHOWN"
+      read -r answer || answer=""
+      case $answer in [yY]|[yY][eE][sS]) SHELL_HOOK=yes ;; *) SHELL_HOOK=no ;; esac
+    else
+      SHELL_HOOK=no
+    fi
+  fi
+  if [ "$SHELL_HOOK" = yes ]; then
+    [ -f "$RC" ] && cp "$RC" "$RC.bak-$(date +%Y%m%d-%H%M%S)"
+    {
+      printf '\n%s\n' '# >>> rex-resurrect >>>'
+      printf '%s\n' '# Per-pane history and output in Rex. rex-resurrect remove takes this out.'
+      printf '%s\n' "$LINE"
+      printf '%s\n' '# <<< rex-resurrect <<<'
+    } >>"$RC"
+    say "✓ added the shell hook to $RC_SHOWN; it applies to shells opened from now on"
+  else
+    say "· optional, per-pane history and output after a restart; add to $RC_SHOWN:"
+    say "    $LINE"
+  fi
 fi
 
 # Rex resumes Claude Code itself only through the hook `rex skill setup`
