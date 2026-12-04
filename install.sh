@@ -83,9 +83,19 @@ if [ -n "$RC" ] && ! grep -qF 'resurrect/shell/rex-resurrect' "$RC" 2>/dev/null;
   say "    [ -r \"$HOOK\" ] && . \"$HOOK\""
 fi
 
-# 3. Background saver ------------------------------------------------------------
+# Rex resumes Claude Code itself only through the hook `rex skill setup`
+# installs; without it rex-resurrect reopens Claude with `claude --continue`.
+claude_hook=$("$REX" --autostart=false skill status 2>/dev/null |
+  awk '/^Claude Code \(found\)/ { f = 1; next } /^$/ { f = 0 } f && $1 == "hook" { print $2; exit }') || true
+if [ -n "$claude_hook" ] && [ "$claude_hook" != current ]; then
+  say "· optional, so Rex resumes Claude Code in the same conversation: rex skill setup"
+fi
+
+# 4. Background saver ------------------------------------------------------------
 if [ "$SERVICE" = no ]; then
-  if [ "${REX_RESURRECT_MANAGED:-}" = brew ]; then say "· the saver is run by Homebrew: brew services start rex-resurrect"
+  if [ "${REX_RESURRECT_MANAGED:-}" = brew ]; then
+    if pgrep -f 'resurrect/resurrectd\.sh' >/dev/null 2>&1; then say "✓ the saver is running (Homebrew runs it)"
+    else say "· start the saver: brew services start rex-resurrect"; fi
   else say "· service skipped (--no-service). Run: $DEST/resurrectd.sh"; fi
   exit 0
 fi

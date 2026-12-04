@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+* Checked against Rex 1.0.1's documentation and API:
+  * The saver's event handlers take Rex's `(ctx, ev)`; they read the
+    context's IDs before, which only matched by coincidence.
+  * `resurrect_restore` declares its `from` argument, so Rex rejects a
+    misspelled one instead of ignoring it.
+  * Setup says when Claude Code's Rex hook (`rex skill setup`) is missing:
+    without it Rex can't resume Claude itself, and rex-resurrect reopens it
+    with `claude --continue`.
+  * With Homebrew, setup says whether the saver is running or still needs
+    `brew services start rex-resurrect`.
+
 ## v0.1.5 — 2026-12-04
 
 * **Fix: palette actions showed nothing.** Save, Restore and Status ran but

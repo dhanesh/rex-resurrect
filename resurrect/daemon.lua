@@ -77,9 +77,11 @@ local function schedule()
   S.timer = rex.after(wait, flush)
 end
 
+-- Rex calls a handler with (ctx, ev); the event's own fields, block_id and
+-- session_id included, are on ev.
 local function handler(fn)
-  return function(ev)
-    local hok, err = pcall(fn, ev or {})
+  return function(ctx, ev)
+    local hok, err = pcall(fn, ev or ctx or {})
     if not hok then util.log("warn", "event handler: " .. tostring(err)) end
   end
 end
